@@ -1,18 +1,14 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = [
-  "hatchling",
-]
+requires = [ "hatchling" ]
 
 [project]
 name = "html-sanitizer"
 description = "HTML sanitizer"
 readme = "README.rst"
 license = { text = "BSD-3-Clause" }
-authors = [
-  { name = "Matthias Kestenholz", email = "mk@feinheit.ch" },
-]
-requires-python = ">=3.8"
+authors = [ { name = "Matthias Kestenholz", email = "mk@feinheit.ch" } ]
+requires-python = ">=3.9"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Web Environment",
@@ -22,7 +18,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.8",
   "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
@@ -31,21 +26,28 @@ classifiers = [
   "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
   "Topic :: Software Development",
 ]
-dynamic = [
-  "version",
-]
+dynamic = [ "version" ]
 dependencies = [
   "beautifulsoup4",
+  "django>=4.2.24",
   "lxml>=5.2",
   "lxml-html-clean>=0.4",
 ]
 urls.Homepage = "https://github.com/matthiask/html-sanitizer/"
 
+[dependency-groups]
+dev = [
+  "django-stubs[compatible-mypy]>=5.1.3",
+  "lxml-stubs>=0.5.1",
+  "mypy>=1.14.1",
+  "pre-commit>=4.3",
+]
+
 [tool.hatch.version]
 path = "html_sanitizer/__init__.py"
 
 [tool.ruff]
-target-version = "py38"
+target-version = "py39"
 
 fix = true
 show-fixes = true
@@ -108,3 +110,10 @@ lint.per-file-ignores."*/migrat*/*" = [
 lint.isort.combine-as-imports = true
 lint.isort.lines-after-imports = 2
 lint.mccabe.max-complexity = 15
+
+[tool.mypy]
+strict = true
+plugins = [ "mypy_django_plugin.main" ]
+
+[tool.django-stubs]
+django_settings_module = "django.conf.global_settings"

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from typing import Optional, Tuple
 from unittest import TestCase
 
 from .sanitizer import Sanitizer
@@ -7,7 +9,13 @@ default_sanitizer = Sanitizer()
 
 
 class SanitizerTestCase(TestCase):
-    def run_tests(self, entries, *, sanitizer=default_sanitizer, strip=False):
+    def run_tests(
+        self,
+        entries: Sequence[Tuple[str, Optional[str]]],
+        *,
+        sanitizer: Sanitizer = default_sanitizer,
+        strip: bool = False,
+    ) -> None:
         for before, after in entries:
             with self.subTest(before=before, after=after):
                 after = before if after is None else after  # noqa: PLW2901
@@ -23,7 +31,7 @@ class SanitizerTestCase(TestCase):
                     ),
                 )
 
-    def test_01_sanitize(self):
+    def test_01_sanitize(self) -> None:
         entries = [
             ("<p>&nbsp;</p>", " "),
             ("<p>           </p>", " "),
@@ -78,7 +86,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_02_a_tag(self):
+    def test_02_a_tag(self) -> None:
         entries = (
             ('<a href="/foo">foo</a>', None),
             (
@@ -96,7 +104,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_03_merge(self):
+    def test_03_merge(self) -> None:
         entries = (
             ("<h2>foo</h2><h2>bar</h2>", "<h2>foobar</h2>"),
             ("<h2>foo  </h2>   <h2>   bar</h2>", "<h2>foo bar</h2>"),
@@ -104,13 +112,13 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_no_space_between_same_tags(self):
+    def test_no_space_between_same_tags(self) -> None:
         entries = [
             ("<strong>Hel</strong><strong>lo</strong>", "<strong>Hello</strong>")
         ]
         self.run_tests(entries)
 
-    def test_04_p_in_li(self):
+    def test_04_p_in_li(self) -> None:
         entries = (
             ("<li><p>foo</p></li>", "<li> foo </li>"),
             ("<li>&nbsp;<p>foo</p> &#160; </li>", "<li> foo </li>"),
@@ -123,7 +131,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_05_p_in_p(self):
+    def test_05_p_in_p(self) -> None:
         entries = (
             ("<p><p>foo</p></p>", "<p>foo</p>"),
             ("<p><p><p>&nbsp;</p> </p><p><br /></p></p>", " "),
@@ -140,7 +148,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_06_allowlist(self):
+    def test_06_allowlist(self) -> None:
         entries = (
             ('<script src="http://abc">foo</script>', ""),
             ('<script type="text/javascript">foo</script>', ""),
@@ -148,7 +156,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_07_configuration(self):
+    def test_07_configuration(self) -> None:
         sanitizer = Sanitizer(
             {"tags": ["h1", "h2"], "empty": (), "separate": (), "attributes": {}}
         )
@@ -160,7 +168,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries, sanitizer=sanitizer)
 
-    def test_08_li_with_marker(self):
+    def test_08_li_with_marker(self) -> None:
         entries = (
             ("<li> - foo</li>", "<li>foo</li>"),
             ("<li>* foo</li>", "<li>foo</li>"),
@@ -169,7 +177,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_09_empty_p_text_in_li(self):
+    def test_09_empty_p_text_in_li(self) -> None:
         # this results in an empty p.text
         entries = (
             ("<li><p><strong>foo</strong></p></li>", "<li><strong>foo</strong></li>"),
@@ -178,7 +186,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_10_broken_html(self):
+    def test_10_broken_html(self) -> None:
         entries = (
             ("<p><strong>bla", "<p><strong>bla</strong></p>"),
             ("<p><strong>bla<>/dsiad<p/", "<p><strong>bla&lt;&gt;/dsiad</strong></p>"),
@@ -186,7 +194,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_11_nofollow(self):
+    def test_11_nofollow(self) -> None:
         sanitizer = Sanitizer({"add_nofollow": True})
 
         entries = (
@@ -198,7 +206,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries, sanitizer=sanitizer)
 
-    def test_12_replacements(self):
+    def test_12_replacements(self) -> None:
         entries = (
             ("<b>Bla</b>", "<strong>Bla</strong>"),
             ("<i>Bla</i>", "<em>Bla</em>"),
@@ -206,7 +214,7 @@ class SanitizerTestCase(TestCase):
 
         self.run_tests(entries)
 
-    def test_13_autolink(self):
+    def test_13_autolink(self) -> None:
         self.run_tests([("<p>https://github.com/</p>", "<p>https://github.com/</p>")])
 
         sanitizer = Sanitizer({"autolink": True})
@@ -255,7 +263,7 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_14_classes(self):
+    def test_14_classes(self) -> None:
         """Class attributes should not be treated specially"""
         sanitizer = Sanitizer(
             {
@@ -289,7 +297,7 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_15_classes(self):
+    def test_15_classes(self) -> None:
         """Class attributes may disable merging"""
         sanitizer = Sanitizer(
             {
@@ -323,10 +331,10 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_16_emoji(self):
+    def test_16_emoji(self) -> None:
         self.run_tests([("<p>😂</p>", "<p>😂</p>"), ("<p>💕</p>", "<p>💕</p>")])
 
-    def test_target_blank(self):
+    def test_target_blank(self) -> None:
         self.run_tests(
             [
                 (
@@ -336,7 +344,7 @@ class SanitizerTestCase(TestCase):
             ]
         )
 
-    def test_remove_everything(self):
+    def test_remove_everything(self) -> None:
         sanitizer = Sanitizer(
             {"tags": {"__never"}, "attributes": {}, "empty": set(), "separate": set()}
         )
@@ -351,7 +359,7 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_more_merging(self):
+    def test_more_merging(self) -> None:
         self.run_tests(
             [
                 ("<p><hr></p>", "<hr>"),
@@ -363,7 +371,7 @@ class SanitizerTestCase(TestCase):
             ]
         )
 
-    def test_keep_consecutive_br_tags(self):
+    def test_keep_consecutive_br_tags(self) -> None:
         sanitizer = Sanitizer({"whitespace": set(), "separate": {"br"}})
         self.run_tests(
             [
@@ -376,7 +384,7 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_custom_allowed_attribute(self):
+    def test_custom_allowed_attribute(self) -> None:
         sanitizer = Sanitizer({"attributes": {"a": ("href", "custom")}})
         self.run_tests(
             [
@@ -388,7 +396,7 @@ class SanitizerTestCase(TestCase):
             sanitizer=sanitizer,
         )
 
-    def test_blob(self):
+    def test_blob(self) -> None:
         source = """\
 <p class="western" style="margin-left: 0.39in; text-indent: -0.39in; margin-top: 0.25in; margin-bottom: 0in; line-height: 0.19in" lang="de-DE" align="justify">
 <font style="font-size: 12pt" size="3"><b>1.2.	Definition des
@@ -416,7 +424,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
         # this)
         self.run_tests([(source, result)])
 
-    def test_keep_typographic_whitespace(self):
+    def test_keep_typographic_whitespace(self) -> None:
         sanitizer = Sanitizer({"keep_typographic_whitespace": True})
 
         # Note some unicode normalization of typographic whitespace
@@ -444,7 +452,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
             sanitizer=sanitizer,
         )
 
-    def test_strip_typographic_whitespace(self):
+    def test_strip_typographic_whitespace(self) -> None:
         sanitizer = Sanitizer({"keep_typographic_whitespace": False})
 
         self.run_tests(
@@ -458,7 +466,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
             sanitizer=sanitizer,
         )
 
-    def test_anchor_names(self):
+    def test_anchor_names(self) -> None:
         self.run_tests(
             [
                 (
@@ -476,7 +484,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
             ],
         )
 
-    def test_style_tag(self):
+    def test_style_tag(self) -> None:
         # don't allow style tag (default)
         self.run_tests(
             [("foo<style>*{color: red}</style>bar", "foobar")],
@@ -531,7 +539,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
             ),
         )
 
-    def test_billion_laughs(self):
+    def test_billion_laughs(self) -> None:
         before = """\
 <?xml version="1.0"?>
 <!DOCTYPE lolz [
@@ -565,7 +573,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
             strip=True,
         )
 
-    def test_data_attributes(self):
+    def test_data_attributes(self) -> None:
         sanitizer = Sanitizer(
             {
                 "tags": ["span"],
@@ -588,14 +596,14 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
 
         self.run_tests(entries, sanitizer=sanitizer)
 
-    def test_entities(self):
+    def test_entities(self) -> None:
         self.run_tests(
             [
                 ("&lsquo;", "\u2018"),
             ],
         )
 
-    def test_invalid_attributes(self):
+    def test_invalid_attributes(self) -> None:
         with self.assertRaisesRegex(TypeError, "Expected a set but got"):
             Sanitizer({"attributes": {"p": ("class")}})
 
@@ -605,7 +613,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
         with self.assertRaisesRegex(TypeError, 'Tags in "empty", but not allowed:'):
             Sanitizer({"tags": {"blub"}})
 
-    def test_img_tag(self):
+    def test_img_tag(self) -> None:
         sanitizer = Sanitizer(
             {
                 "tags": {"p", "img"},
@@ -624,7 +632,7 @@ Mitarbeitenden folgende geschäftlich bedingten Auslagen ersetzt:</font></p>
 
         self.run_tests(entries, sanitizer=sanitizer)
 
-    def test_code_whitespace(self):
+    def test_code_whitespace(self) -> None:
         sanitizer = Sanitizer(
             {
                 "tags": {"code"},
@@ -645,7 +653,7 @@ git commit
 
         self.run_tests([(html, html)], sanitizer=sanitizer)
 
-    def test_br_attribute_sanitization(self):
+    def test_br_attribute_sanitization(self) -> None:
         """Attributes which aren't allowlisted are removed from br tags"""
         self.run_tests(
             [
@@ -655,7 +663,7 @@ git commit
             ]
         )
 
-    def test_normalize_early(self):
+    def test_normalize_early(self) -> None:
         self.run_tests(
             [
                 (
@@ -665,7 +673,7 @@ git commit
             ]
         )
 
-    def test_typographic_whitespace_tags_merging(self):
+    def test_typographic_whitespace_tags_merging(self) -> None:
         sanitizer = Sanitizer(
             {
                 "whitespace": set(),
@@ -686,7 +694,7 @@ git commit
             sanitizer=sanitizer,
         )
 
-    def test_control_characters(self):
+    def test_control_characters(self) -> None:
         self.run_tests(
             [
                 (

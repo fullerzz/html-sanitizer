@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Any, List, Optional
 
 from django.conf import settings
 from django.core import checks
@@ -7,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 from .sanitizer import Sanitizer
 
 
-def _get_sanitizer(name="default"):
+def _get_sanitizer(name: str = "default") -> Sanitizer:
     sanitizers = getattr(settings, "HTML_SANITIZERS", {})
     if name in sanitizers:
         return Sanitizer(sanitizers[name])
@@ -22,9 +23,11 @@ def _get_sanitizer(name="default"):
 get_sanitizer = lru_cache(maxsize=None)(_get_sanitizer)
 
 
-@checks.register()
-def check_configuration(app_configs, **kwargs):
-    errors = []
+@checks.register()  # type: ignore[type-var]
+def check_configuration(
+    app_configs: Optional[List[Any]], **kwargs: Any
+) -> List[checks.CheckMessage]:
+    errors: List[checks.CheckMessage] = []
     sanitizers = ["default"] + list(getattr(settings, "HTML_SANITIZERS", {}))
     for name in sorted(set(sanitizers)):
         try:

@@ -1,15 +1,16 @@
 import re
 import unicodedata
 from collections import deque
+from typing import Any, Callable, Dict, Optional, Union
 
 import lxml.html
-import lxml.html.clean
+import lxml.html.clean  # pyright: ignore[reportMissingImports]
 
 
 __all__ = ("Sanitizer",)
 
 
-def sanitize_href(href):
+def sanitize_href(href: str) -> str:
     """
     Verify that a given href is benign and allowed.
 
@@ -45,8 +46,11 @@ typographic_whitespace = "".join(
 
 
 def normalize_overall_whitespace(
-    html, *, keep_typographic_whitespace=False, whitespace_re=None
-):
+    html: str,
+    *,
+    keep_typographic_whitespace: bool = False,
+    whitespace_re: Optional[Union[str, re.Pattern[str]]] = None,
+) -> str:
     if keep_typographic_whitespace:
         return html
     whitespace = [
@@ -69,20 +73,22 @@ def normalize_overall_whitespace(
     return html
 
 
-def bold_span_to_strong(element):
+def bold_span_to_strong(element: lxml.html.HtmlElement) -> lxml.html.HtmlElement:
     if element.tag == "span" and "bold" in element.get("style", ""):
         element.tag = "strong"
     return element
 
 
-def italic_span_to_em(element):
+def italic_span_to_em(element: lxml.html.HtmlElement) -> lxml.html.HtmlElement:
     if element.tag == "span" and "italic" in element.get("style", ""):
         element.tag = "em"
     return element
 
 
-def tag_replacer(from_, to_):
-    def replacer(element):
+def tag_replacer(
+    from_: str, to_: str
+) -> Callable[[lxml.html.HtmlElement], lxml.html.HtmlElement]:
+    def replacer(element: lxml.html.HtmlElement) -> lxml.html.HtmlElement:
         if element.tag == from_:
             element.tag = to_
         return element
@@ -90,7 +96,7 @@ def tag_replacer(from_, to_):
     return replacer
 
 
-def target_blank_noopener(element):
+def target_blank_noopener(element: lxml.html.HtmlElement) -> lxml.html.HtmlElement:
     if (
         element.tag == "a"
         and element.attrib.get("target") == "_blank"
@@ -102,7 +108,7 @@ def target_blank_noopener(element):
     return element
 
 
-def anchor_id_to_name(element):
+def anchor_id_to_name(element: lxml.html.HtmlElement) -> lxml.html.HtmlElement:
     if (
         element.tag == "a"
         and element.attrib.get("id")
@@ -112,7 +118,7 @@ def anchor_id_to_name(element):
     return element
 
 
-def filter_control_characters(text):
+def filter_control_characters(text: Optional[str]) -> Optional[str]:
     """Filter out control characters that lxml cannot handle."""
     if not text:
         return text
@@ -120,8 +126,11 @@ def filter_control_characters(text):
 
 
 def normalize_whitespace_in_text_or_tail(
-    element, *, whitespace_re=None, keep_typographic_whitespace=False
-):
+    element: lxml.html.HtmlElement,
+    *,
+    whitespace_re: Optional[re.Pattern[str]] = None,
+    keep_typographic_whitespace: bool = False,
+) -> lxml.html.HtmlElement:
     # Always filter control characters regardless of whitespace settings
     if element.text:
         element.text = filter_control_characters(element.text)
@@ -191,7 +200,7 @@ DEFAULT_SETTINGS = {
 }
 
 
-def coerce_to_set(value):
+def coerce_to_set(value: Union[set[str], tuple[str, ...], list[str]]) -> set[str]:
     if isinstance(value, set):
         return value
     elif isinstance(value, (tuple, list)):
@@ -200,7 +209,25 @@ def coerce_to_set(value):
 
 
 class Sanitizer:
-    def __init__(self, settings=None):
+    tags: set[str]
+    attributes: Dict[str, set[str]]
+    empty: set[str]
+    separate: set[str]
+    whitespace: set[str]
+    keep_typographic_whitespace: bool
+    add_nofollow: bool
+    autolink: Union[bool, Dict[str, Any]]
+    sanitize_href: Callable[[str], str]
+    element_preprocessors: list[
+        Callable[[lxml.html.HtmlElement], lxml.html.HtmlElement]
+    ]
+    element_postprocessors: list[
+        Callable[[lxml.html.HtmlElement], lxml.html.HtmlElement]
+    ]
+    only_whitespace_re: re.Pattern[str]
+    whitespace_re: re.Pattern[str]
+
+    def __init__(self, settings: Optional[Dict[str, Any]] = None) -> None:
         self.__dict__.update(DEFAULT_SETTINGS)
         self.__dict__.update(settings or {})
 
@@ -250,14 +277,14 @@ class Sanitizer:
             )
 
     @staticmethod
-    def is_mergeable(e1, e2):
+    def is_mergeable(e1: lxml.html.HtmlElement, e2: lxml.html.HtmlElement) -> bool:
         """
         Decide if the adjacent elements of the same type e1 and e2 can be
         merged. This can be overriden to honouring distinct classes etc.
         """
         return True
 
-    def sanitize(self, html):  # noqa: C901 -- I know.
+    def sanitize(self, html: str) -> str:  # noqa: C901 -- I know.
         """
         Clean HTML code from ugly copy-pasted CSS and empty elements
 
@@ -409,7 +436,7 @@ class Sanitizer:
                 element = processor(element)
 
             # remove all attributes which are not explicitly allowed
-            allowed = self.attributes.get(element.tag, [])
+            allowed: set[str] = self.attributes.get(element.tag, set())
             for key in element.keys():  # noqa: SIM118 (do not remove .keys())
                 if key not in allowed:
                     del element.attrib[key]
